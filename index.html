@@ -2381,9 +2381,15 @@ function viewRecords(v) {
   st.insertAdjacentHTML('beforeend', `<p class="small muted" style="margin:0">저장 위치: ${mode === 'db' ? 'claude.ai 계정 (휴대폰·PC에서 같은 기록)' : '이 브라우저만 (claude.ai에 로그인한 상태로 열면 계정에 저장됩니다)'}</p><p class="small muted" style="margin:0">문제은행 ${BANKQ.length}문항 · 계산 유형 ${GENS.length}종 · 개념 카드 ${CARDS.length}장 · OX ${OXQ.length}문항. 모든 문항은 표준교재 범위를 직접 요약해 만든 것이며 기출 원문이 아닙니다. 세법·법규 수치는 최신 교재로 확인하세요.</p>`);
   if (mode !== 'db') {
     const bk = el('div', 'row');
-    bk.append(btn('백업 파일 저장', '', () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = '3Dho_LAB_백업_' + today() + '.json'; document.body.append(a); a.click(); a.remove(); } catch (e) { } }));
+    bk.append(btn('백업 파일 저장', '', async () => {
+      const name = '3Dho_LAB_백업_' + today() + '.json', data = JSON.stringify(S);
+      /* claude.ai 아티팩트 안에서는 일반 다운로드가 막혀 있어 downloads 기능으로 저장(확인 창이 뜸). 공개 사이트에서는 null이라 아래 일반 방식 */
+      let dl = null; try { if (window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch (e) { }
+      if (dl) { try { await dl.save({ filename: name, data }); setSync('백업 파일을 저장했습니다'); } catch (e) { if (!e || e.code !== 'declined') setSync('이 화면에서는 백업 파일을 저장할 수 없습니다'); } return; }
+      try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.append(a); a.click(); a.remove(); } catch (e) { }
+    }));
     const inp = el('input'); inp.type = 'file'; inp.accept = 'application/json,.json'; inp.id = 'restore'; inp.hidden = true;
-    inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(r.result); if (o && o.v === 1) { S = Object.assign(blank(), o); persist(); render(); } } catch (e) { setSync('백업 파일을 읽지 못했습니다'); } }; r.readAsText(f); };
+    inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(r.result); if (o && o.v === 1) { S = Object.assign(blank(), o); migrateExam(); persist(); render(); } } catch (e) { setSync('백업 파일을 읽지 못했습니다'); } }; r.readAsText(f); };
     bk.append(btn('백업 불러오기', '', () => inp.click()), inp);
     st.append(bk);
     st.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:0">이 기기에만 저장됩니다. 휴대폰을 바꾸거나 사파리 데이터를 지우면 기록이 사라지니 가끔 백업 파일을 저장해 두세요. 다른 기기로 옮길 때도 백업 파일을 불러오면 됩니다.</p>');
