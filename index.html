@@ -1558,9 +1558,10 @@ const OX_ORDER = shuffle(OXQ, mulberry(4242)); const OX_SETS = Math.ceil(OX_ORDE
 
 /* ===== 상태·저장 ===== */
 const LS = 'tus-note-v1';
-function blank() { return { v: 1, updated: 0, examDate: '2027-01-17', unlockAll: false, cards: {}, prac: {}, calc: {}, ox: {}, mocks: {}, ext: [], wrong: [], notes: {}, study: {}, timer: null, goal: 30, daily: {}, acc: {}, plan: null, planDone: {} }; }
+function blank() { return { v: 1, updated: 0, examDate: '2027-03-07', unlockAll: false, cards: {}, prac: {}, calc: {}, ox: {}, mocks: {}, ext: [], wrong: [], notes: {}, study: {}, timer: null, goal: 30, daily: {}, acc: {}, plan: null, planDone: {} }; }
 let S = blank(), ref = null, mode = 'local', saveT = null, saving = Promise.resolve();
 try { const raw = localStorage.getItem(LS); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) { }
+migrateExam();
 function persist() {
   S.updated = Date.now();
   try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { }
@@ -1579,7 +1580,7 @@ async function connect() {
     const snap = await Promise.race([r.get(), timer]);
     ref = r; mode = 'db';
     const remote = snap.exists ? snap.data() : null;
-    if (remote && (remote.updated || 0) > (S.updated || 0)) { S = Object.assign(blank(), remote); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } render(); setSync('계정에서 불러옴 · 모든 기기'); }
+    if (remote && (remote.updated || 0) > (S.updated || 0)) { S = Object.assign(blank(), remote); migrateExam(); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } render(); setSync('계정에서 불러옴 · 모든 기기'); }
     else { setSync('계정에 저장됨 · 모든 기기'); if (S.updated) persist(); }
   } catch (e) { setSync('이 브라우저에만 저장 중'); }
 }
@@ -1616,17 +1617,26 @@ function buildCombo(sub, rnd = Math.random) {
 /* ===== 빈칸 채우기 ===== */
 const FILLQ = FILL.map((f, i) => ({ id: 'f' + i, sub: f[0], text: f[1], ans: f[2], wrongs: f[3] }));
 function presentFill(f, rnd = Math.random) { const opts = [f.ans, ...f.wrongs.slice(0, 3)], ord = shuffle(opts.map((_, i) => i), rnd); return { id: f.id, sub: f.sub, fill: true, q: f.text, opts: ord.map(i => opts[i]), a: ord.indexOf(0), exp: `정답: ${f.ans}` }; }
-/* ===== 시험일(2027년 예정) ===== */
-const EXAM_OPTS = [['제48회', '2027-01-17'], ['제49회', '2027-05-09'], ['제50회', '2027-08-22'], ['제51회', '2027-11-14']];
-function examLabel(d = S.examDate) { const o = EXAM_OPTS.find(x => x[1] === d); const md = `${+d.slice(5, 7)}/${+d.slice(8, 10)}`; return o ? `${o[0]} ${md} 예정` : `${md} 직접 입력`; }
+/* ===== 시험일(2027년, 금융투자협회 공고 2027년도 연간시험일정) ===== */
+/* [회차, 시험일, 접수기간, 합격자 발표] */
+const EXAM_OPTS = [['제48회', '2027-03-07', '1/25~1/29', '3/18'], ['제49회', '2027-06-20', '5/10~5/14', '7/1'], ['제50회', '2027-09-05', '7/26~7/30', '9/16'], ['제51회', '2027-12-19', '11/8~11/12', '12/30']];
+/* 공고 전 추정일 → 실제 일정. 추정일을 고른 기록은 같은 회차의 실제 날짜로 옮기고, 지금까지 쓰던 기본 플랜은 그대로 둔다(저장은 다음 기록 때) */
+function migrateExam() { /* 상태를 읽자마자(상수 정의 전) 불리므로 값은 함수 안에 둔다 */
+  const nd = { '2027-01-17': '2027-03-07', '2027-05-09': '2027-06-20', '2027-08-22': '2027-09-05', '2027-11-14': '2027-12-19' }[S.examDate]; if (!nd) return;
+  if (!S.plan) S.plan = { n: Math.max(5, daysBetween('2026-11-23', S.examDate) + 1), start: '2026-11-23' }; /* = PLAN0 */
+  else if (S.plan.fit) { const { fit, ...p } = S.plan; S.plan = p; }
+  S.examDate = nd;
+}
+const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+function examLabel(d = S.examDate) { const o = EXAM_OPTS.find(x => x[1] === d); return o ? `${o[0]} ${md(d)}` : `${md(d)} 직접 입력`; }
 function examPicker() {
   const w = el('div', 'row'); const sel = el('select'); sel.id = 'examsel'; sel.setAttribute('aria-label', '시험 회차 선택');
-  sel.innerHTML = EXAM_OPTS.map(([r, d]) => `<option value="${d}" ${d === S.examDate ? 'selected' : ''}>${r} · ${d} (예정)</option>`).join('') + `<option value="custom" ${EXAM_OPTS.some(x => x[1] === S.examDate) ? '' : 'selected'}>직접 입력</option>`;
+  sel.innerHTML = EXAM_OPTS.map(([r, d, rc]) => `<option value="${d}" ${d === S.examDate ? 'selected' : ''}>${r} · ${d} (접수 ${rc})</option>`).join('') + `<option value="custom" ${EXAM_OPTS.some(x => x[1] === S.examDate) ? '' : 'selected'}>직접 입력</option>`;
   const inp = el('input'); inp.type = 'date'; inp.id = 'examdate'; inp.value = S.examDate; inp.hidden = EXAM_OPTS.some(x => x[1] === S.examDate);
   sel.onchange = () => { if (sel.value === 'custom') { inp.hidden = false; inp.focus(); } else { S.examDate = sel.value; persist(); render(); } };
   inp.onchange = () => { if (inp.value) { S.examDate = inp.value; persist(); render(); } };
   w.append(sel, inp);
-  w.insertAdjacentHTML('beforeend', '<span class="small muted" style="flex-basis:100%">2027년 시험 일정은 아직 공고 전이라 2026년 패턴으로 추정한 예정일입니다. 협회 공고가 나오면 날짜를 확인해 바꿔 주세요.</span>');
+  w.insertAdjacentHTML('beforeend', '<span class="small muted" style="flex-basis:100%">' + (o => o ? `${o[0]} 원서접수 ${o[2]} · 시험 ${md(o[1])} · 합격자 발표 ${o[3]}. ` : '')(EXAM_OPTS.find(x => x[1] === S.examDate)) + '금융투자협회 2027년도 연간시험일정 기준이며, 협회 사정에 따라 바뀔 수 있습니다.</span>');
   return w;
 }
 function addWrong(q) {
@@ -1791,7 +1801,7 @@ function viewHomeOld(v, tail) {
   }
   const t = totals(), dd = daysBetween(today(), S.examDate), due = dueCards().length, nw = newCards().length;
   const hero = el('section', 'panel'); hero.style.borderColor = 'var(--omr)';
-  hero.innerHTML = `<div class="row"><div class="stat"><span>시험일까지 (${esc(S.examDate)}${S.examDate === '2027-01-17' ? ', 제48회 추정' : ''})</span><b style="color:var(--omr);font-size:34px">${dd > 0 ? 'D-' + dd : dd === 0 ? 'D-DAY' : '종료'}</b></div><div style="margin-left:auto;min-width:0" class="small"><b>오늘 계획</b><br>${esc(PLAN[today()] || '계획표 범위 밖: 약점 과목 연습')}</div></div>`;
+  hero.innerHTML = `<div class="row"><div class="stat"><span>시험일까지 (${esc(examLabel())})</span><b style="color:var(--omr);font-size:34px">${dd > 0 ? 'D-' + dd : dd === 0 ? 'D-DAY' : '종료'}</b></div><div style="margin-left:auto;min-width:0" class="small"><b>오늘 계획</b><br>${esc((planItem(today()) || {}).text || '계획표 범위 밖: 약점 과목 연습')}</div></div>`;
   v.append(hero);
   const an = el('section', 'panel');
   const wr = S.wrong.length, hrs = studyMin() / 60;
@@ -2361,7 +2371,7 @@ function viewRecords(v) {
   hist.insertAdjacentHTML('beforeend', rows.length ? `<div class="tablewrap"><table><thead><tr><th>날짜</th><th>구분</th><th class="r">1과목</th><th class="r">2과목</th><th class="r">3과목</th><th class="r">합계</th><th>판정</th></tr></thead><tbody>${rows.map(([d, l, s]) => `<tr><td class="num">${esc(d)}</td><td>${esc(l)}</td>${s.s.map((x, i) => `<td class="r num" style="${x < SUBJ[i + 1][2] ? 'color:var(--bad)' : ''}">${x}</td>`).join('')}<td class="r num"><b>${s.t}</b></td><td>${s.pass ? '<span class="pill good">합격</span>' : '<span class="pill bad">불합격</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">기록 없음</p>');
   v.append(hist);
   const st = el('section', 'panel'); st.innerHTML = '<h3>설정</h3>';
-  const d = el('div'); d.innerHTML = '<div class="small" style="font-weight:600;margin-bottom:4px">시험 회차(예정일)</div>'; d.append(examPicker());
+  const d = el('div'); d.innerHTML = '<div class="small" style="font-weight:600;margin-bottom:4px">시험 회차</div>'; d.append(examPicker());
   const u = el('label', 'chk'); u.innerHTML = `<input id="ua" type="checkbox" ${S.unlockAll ? 'checked' : ''}> 카드 전체 열기 (학습계획 날짜와 상관없이)`; u.querySelector('input').onchange = e => { S.unlockAll = e.target.checked; persist(); };
   const g = el('div', 'row'); g.innerHTML = `<label class="small" for="gl">하루 목표 문제 수</label><input id="gl" type="number" min="5" max="300" step="5" value="${S.goal}" style="width:90px">`;
   g.querySelector('input').onchange = e => { const n = +e.target.value; if (n >= 5) { S.goal = n; persist(); } };
