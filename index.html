@@ -1621,11 +1621,13 @@ function presentFill(f, rnd = Math.random) { const opts = [f.ans, ...f.wrongs.sl
 /* [회차, 시험일, 접수기간, 합격자 발표] */
 const EXAM_OPTS = [['제48회', '2027-03-07', '1/25~1/29', '3/18'], ['제49회', '2027-06-20', '5/10~5/14', '7/1'], ['제50회', '2027-09-05', '7/26~7/30', '9/16'], ['제51회', '2027-12-19', '11/8~11/12', '12/30']];
 /* 공고 전 추정일 → 실제 일정. 추정일을 고른 기록은 같은 회차의 실제 날짜로 옮기고, 지금까지 쓰던 기본 플랜은 그대로 둔다(저장은 다음 기록 때) */
-function migrateExam() { /* 상태를 읽자마자(상수 정의 전) 불리므로 값은 함수 안에 둔다 */
-  const nd = { '2027-01-17': '2027-03-07', '2027-05-09': '2027-06-20', '2027-08-22': '2027-09-05', '2027-11-14': '2027-12-19' }[S.examDate]; if (!nd) return;
-  if (!S.plan) S.plan = { n: Math.max(5, daysBetween('2026-11-23', S.examDate) + 1), start: '2026-11-23' }; /* = PLAN0 */
-  else if (S.plan.fit) { const { fit, ...p } = S.plan; S.plan = p; }
-  S.examDate = nd;
+function migrateExam() { /* 상태를 읽자마자(상수 정의 전) 불리므로 값은 함수 안에 둔다. '2026-11-23' = PLAN0 */
+  const P0 = '2026-11-23', CUT = '2026-12-08'; /* 12/7 배포: 12/7까지는 쓰던 플랜, 12/8부터 실제 시험일에 맞춰 이어감(모든 기기에서 같은 플랜이 되도록 고정) */
+  const cont = prev => { S.plan = prev && prev.start < CUT ? { fit: 1, start: prev.start, n: 1, prev: { n: prev.n, start: prev.start }, cut: CUT } : null; };
+  const nd = { '2027-01-17': '2027-03-07', '2027-05-09': '2027-06-20', '2027-08-22': '2027-09-05', '2027-11-14': '2027-12-19' }[S.examDate];
+  if (nd) { cont(S.plan || { n: Math.max(5, daysBetween(P0, S.examDate) + 1), start: P0 }); S.examDate = nd; return; }
+  /* 12/7 첫 배포에서 56일 플랜을 그대로 묶어 둔 기록도 이어가는 플랜으로 */
+  if (S.plan && !S.plan.fit && !S.plan.cut && S.plan.n === 56 && S.plan.start === P0 && S.examDate === '2027-03-07') cont(S.plan);
 }
 const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 function examLabel(d = S.examDate) { const o = EXAM_OPTS.find(x => x[1] === d); return o ? `${o[0]} ${md(d)}` : `${md(d)} 직접 입력`; }
@@ -2049,23 +2051,23 @@ const themeSeg = () => `<div class="seg" role="group" aria-label="화면 테마"
 const ORDER = ['MAC', 'DIV', 'EQ', 'BND', 'DRV', 'PERF', 'ANA', 'RSK', 'ALT', 'INT', 'PRD', 'RE', 'TAX', 'ETH', 'KFA', 'LAW'];
 const PLAN_OPTS = [14, 30, 45, 60, 90];
 const KIND = { study: ['학습', 'info'], review: ['복습', 'warn'], mock: ['모의고사', 'dark'], wrong: ['오답', 'warn'], round2: ['2회독', 'good'], final: ['정리', 'info'], exam: ['시험', 'dark'] };
-function genPlan(N, start) {
+function genPlan(N, start, skip = []) {
   const finals = [{ kind: 'exam', text: '시험일 · 09:40 전 입실, 신분증·계산기 챙기기' }];
   if (N >= 10) finals.unshift({ kind: 'final', text: '가벼운 정리 · 오답 카드만 훑고 일찍 자기' });
   if (N >= 20) finals.unshift({ kind: 'final', text: '공식·숫자 총정리 (핵심노트 공식, 법규 숫자·기한)' });
   const R = N - finals.length, S1 = Math.max(Math.min(R, 4), Math.round(R * (N <= 14 ? 0.55 : 0.6))), P = R - S1;
   const every = N >= 30 ? 7 : 0, E = S1 - (every ? Math.floor(S1 / every) : 0);
-  const w = k => SUBS[k][2] + (GENS.some(g => g.sub === k) ? 2 : 0), W = ORDER.reduce((a, k) => a + w(k), 0);
+  const ORD = ORDER.filter(k => !skip.includes(k)), w = k => SUBS[k][2] + (GENS.some(g => g.sub === k) ? 2 : 0), W = ORD.reduce((a, k) => a + w(k), 0);
   const units = [];
-  if (E >= ORDER.length) {
-    const raw = ORDER.map(k => w(k) * E / W); const parts = raw.map(x => Math.max(1, Math.floor(x))); let sum = parts.reduce((a, b) => a + b, 0);
+  if (E >= ORD.length) {
+    const raw = ORD.map(k => w(k) * E / W); const parts = raw.map(x => Math.max(1, Math.floor(x))); let sum = parts.reduce((a, b) => a + b, 0);
     const rem = raw.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]); let j = 0;
     while (sum < E) { parts[rem[j % rem.length][1]]++; sum++; j++; }
     while (sum > E) { const i = parts.indexOf(Math.max(...parts)); parts[i]--; sum--; }
-    ORDER.forEach((k, i) => { for (let p = 1; p <= parts[i]; p++) units.push({ subs: [k], text: SUBS[k][0] + (parts[i] > 1 ? ` (${p}/${parts[i]})` : '') }); });
+    ORD.forEach((k, i) => { for (let p = 1; p <= parts[i]; p++) units.push({ subs: [k], text: SUBS[k][0] + (parts[i] > 1 ? ` (${p}/${parts[i]})` : '') }); });
   } else {
     let cum = 0, cur = [];
-    ORDER.forEach((k, i) => { cur.push(k); cum += w(k); if ((units.length < E - 1 && cum >= (units.length + 1) * W / E - 0.5) || i === ORDER.length - 1) { units.push({ subs: cur, text: cur.map(x => SUBS[x][0]).join(' + ') }); cur = []; } });
+    ORD.forEach((k, i) => { cur.push(k); cum += w(k); if ((units.length < E - 1 && cum >= (units.length + 1) * W / E - 0.5) || i === ORD.length - 1) { units.push({ subs: cur, text: cur.map(x => SUBS[x][0]).join(' + ') }); cur = []; } });
     while (units.length < E) units.push({ subs: [], text: '계산문제 집중 + 카드 복습', kind: 'review' });
   }
   const p1 = []; let ui = 0;
@@ -2081,8 +2083,18 @@ function genPlan(N, start) {
 }
 const PLAN0 = '2026-11-23';
 let _pc = { k: '', v: null };
-function planCfg() { return S.plan || { n: Math.max(5, daysBetween(PLAN0, S.examDate) + 1), start: PLAN0, fit: 1 }; }
-function curPlan() { const p = planCfg(), k = p.n + '|' + p.start; if (_pc.k !== k) _pc = { k, v: genPlan(p.n, p.start) }; return _pc.v; }
+/* 이어가는 플랜(cut): cut 전날까지는 쓰던 플랜(prev) 그대로, cut부터 시험일까지는 아직 시작하지 않은 과목을 새로 나눠 담는다.
+   시험일이 추정일에서 실제 일정으로 늦춰졌을 때 진도·완료 체크·열린 카드를 잃지 않고 시험일에 맞추려고 쓴다 */
+function planCfg() {
+  const p = S.plan || { n: Math.max(5, daysBetween(PLAN0, S.examDate) + 1), start: PLAN0, fit: 1 };
+  return p.cut && p.fit ? { ...p, n: daysBetween(p.start, S.examDate) + 1 } : p;
+}
+function genCut(p) {
+  const old = genPlan(p.prev.n, p.prev.start).filter(x => x.d < p.cut);
+  const skip = [...new Set(old.flatMap(x => x.kind === 'study' ? x.subs || [] : []))];
+  return old.concat(genPlan(Math.max(5, daysBetween(p.cut, addDays(p.start, p.n - 1)) + 1), p.cut, skip));
+}
+function curPlan() { const p = planCfg(), k = p.n + '|' + p.start + '|' + (p.cut || ''); if (_pc.k !== k) _pc = { k, v: p.cut ? genCut(p) : genPlan(p.n, p.start) }; return _pc.v; }
 function planItem(d) { return curPlan().find(x => x.d === d); }
 function subStart(k) { const it = curPlan().find(x => (x.subs || []).includes(k)); return it ? it.d : '0000-00-00'; }
 function guideHTML(short) {
