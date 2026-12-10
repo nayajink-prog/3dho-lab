@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>우리집 가계부 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+html{-webkit-text-size-adjust:100%}
+/* VOICE everyday money tool for a couple
+   IDEA the 3Dho LAB study app's look: white cards on cool grey, one blue, mono figures
+   PICTURE the live home dashboard itself: budget left, category meters, upload status, goals
+   COLOUR ground #f5f7fa, ink #111418, accent #1f66d1, good/warn/bad as status only
+   TYPE IBM Plex Sans KR + IBM Plex Mono for money
+   LAYOUT one phone-width column centered; bottom tab bar; same on laptop */
+:root{color-scheme:light dark;--bg:light-dark(#f5f7fa,#0c0e11);--sf:light-dark(#fff,#15181d);--sunk:light-dark(#eef1f5,#1c2026);--ink:light-dark(#111418,#eef1f4);--mu:light-dark(#4f5864,#a6aeb8);--line:light-dark(#dfe3e8,#2b3038);--ac:light-dark(#1f66d1,#6ea6ff);--acs:light-dark(#e8f0fc,#16263f);--acink:light-dark(#fff,#0a1322);--good:light-dark(#1d7a49,#5fcf8f);--goods:light-dark(#e1f3e8,#12301f);--warn:light-dark(#94600e,#f0b35a);--warns:light-dark(#faefdc,#33260f);--bad:light-dark(#b4332d,#ff8a80);--bads:light-dark(#fce6e4,#3a1715);--hd:light-dark(#1a2a44,#cfe0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.app{max-width:480px;margin:0 auto;min-height:100svh;display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px max(16px,env(safe-area-inset-left,0px));background:var(--sf);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:18px}.logo b{font-size:11px;color:var(--ac);border:1.5px solid var(--ac);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:3px}
+.who{display:flex;background:var(--sunk);border-radius:9px;padding:3px}
+.who button{border:0;background:none;font:600 13px inherit;font-family:inherit;color:var(--mu);padding:6px 10px;border-radius:7px;cursor:pointer}
+.who button.on{background:var(--sf);color:var(--ac);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+main{flex:1;padding:14px max(14px,env(safe-area-inset-left,0px)) 90px}
+h1{font-size:21px;margin:2px 2px 2px}.hs{font-size:13px;color:var(--mu);margin:0 2px 12px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.ct{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14.5px;font-weight:700;margin-bottom:10px}
+.ct span{font-size:12px;font-weight:500;color:var(--mu)}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.kpi small{display:block;font-size:12px;color:var(--mu)}.n{font-family:"IBM Plex Mono",monospace;font-weight:600;white-space:nowrap}
+.kpi .n{font-size:19px}.big{font-size:26px}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.bar{height:9px;background:var(--sunk);border-radius:6px;overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;border-radius:6px;background:var(--ac);transition:width .4s}
+.ln{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:9px}.ln .n{font-size:12.5px;font-weight:400}
+.chip{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.ok{background:var(--goods);color:var(--good)}.wait{background:var(--warns);color:var(--warn)}.late{background:var(--bads);color:var(--bad)}
+.up{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px 10px;align-items:center;font-size:13px}
+.up b{color:var(--hd)}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);display:grid;grid-template-columns:repeat(5,1fr);background:var(--sf);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+.tabs button{border:0;background:none;font:500 12px inherit;font-family:inherit;color:var(--mu);padding:8px 0 10px;cursor:pointer}
+.tabs button.on{color:var(--ac);font-weight:700}.tabs svg{display:block;margin:0 auto 2px;width:22px;height:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;border:0;background:var(--ac);color:var(--acink);font:700 14px inherit;font-family:inherit;padding:0 16px;border-radius:10px;cursor:pointer}
+.btn.s{background:var(--sf);color:var(--ink);border:1px solid var(--line)}
+.btn:active{transform:translateY(1px)}
+.drop{border:2px dashed color-mix(in srgb,var(--ac) 45%,transparent);background:var(--acs);border-radius:12px;padding:16px;text-align:center;font-size:13px;color:var(--hd)}
+.drop b{display:block;font-size:15px;margin-bottom:6px}
+.files{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.files button{border:1px solid var(--line);background:var(--sf);color:var(--ink);font:500 13px inherit;font-family:inherit;padding:7px 10px;border-radius:8px;cursor:pointer}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--acs);color:var(--hd);font-weight:600;text-align:left;padding:6px}
+td{padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}td.m{font-family:"IBM Plex Mono",monospace;text-align:right}
+select,input{font:16px inherit;font-family:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+td select{font-size:13px;padding:3px 4px}select.q{border-color:var(--warn);background:var(--warns);color:var(--warn);font-weight:700}
+.goal{border-left:4px solid var(--ac);padding-left:10px;margin-bottom:14px}.goal:last-child{margin-bottom:0}
+.goal h4{font-size:14px;display:flex;justify-content:space-between;gap:8px}.goal h4 span{font-size:12px;font-weight:500;color:var(--mu);white-space:nowrap}
+.note{font-size:12.5px;color:var(--mu);margin-top:4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{border:1px solid var(--line);background:var(--sf);color:var(--mu);font:600 13px inherit;font-family:inherit;padding:6px 12px;border-radius:20px;cursor:pointer}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:var(--acink)}
+.form{display:grid;gap:10px}.form label{display:grid;gap:4px;font-size:13px;color:var(--mu)}
+.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:14px;padding:9px 16px;border-radius:20px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;font-size:13px;align-items:center}
+.sample{font-size:12px;color:var(--mu);text-align:center;margin:4px 0 8px}
+.ver{font-size:12px;color:var(--mu);text-align:center;margin-top:6px}
+.rowx{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+
+<div class="app">
+<header class="top"><div class="logo">우리집<b>가계부</b></div>
+<div class="who" role="group" aria-label="누가 쓰나"><button id="w0" class="on">남편</button><button id="w1">아내</button></div></header>
+<main id="main"></main>
+<div class="sample">예시 숫자로 만든 시안입니다 · 실제 우리집 숫자는 들어 있지 않아요</div>
+<nav class="tabs" id="tabs"></nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const VER='Rev0.2';
+const won=v=>(v<0?'-':'')+(Math.abs(v)>=10000?(Math.round(Math.abs(v)/1000)/10).toLocaleString('ko-KR')+'만':Math.abs(v).toLocaleString('ko-KR')+'원');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=[
+ {k:'shop',n:'생필품·쇼핑',g:'생활비',b:250000},{k:'eat',n:'외식·배달·카페',g:'생활비',b:200000},{k:'mart',n:'장보기',g:'생활비',b:100000},
+ {k:'jeonju',n:'생활비 이체',g:'생활비',b:400000},{k:'med',n:'의료·약국',g:'생활비',b:50000},{k:'kid',n:'자녀용돈·학교',g:'생활비',b:40000},
+ {k:'snack',n:'편의점·간식',g:'생활비',b:30000},{k:'gimhae',n:'개인 식비',g:'개인',b:100000},{k:'meet',n:'경조사·모임',g:'모임·여가',b:50000},
+ {k:'fun',n:'여가·문화',g:'모임·여가',b:30000},{k:'etc',n:'세금·기타·예비',g:'예비·세금',b:100000}];
+const FIXED=3200000,INCOME=5000000;
+const st={who:0,tab:'home',
+ tx:[['12/01','관리비',0,'fix',-420000],['12/02','쿠팡',1,'shop',-132400],['12/03','소아과',1,'med',-28500],['12/04','배달의민족',1,'eat',-47000],['12/05','이마트',1,'mart',-41200],['12/05','다이소',0,'shop',-18300],['12/06','회사 앞 식당',0,'gimhae',-9000],['12/07','스타벅스',0,'eat',-11800],['12/07','쿠팡',1,'shop',-71200],['12/08','외식',0,'eat',-89000],['12/09','이체(생활비)',1,'jeonju',-200000]],
+ up:[{who:0,src:'토스',st:'ok',t:'12/7'},{who:1,src:'KB · 카카오뱅크',st:'wait',t:'일요일'},{who:1,src:'농협카드 명세서',st:'late',t:'12/8 발급'}],
+ goals:[{ty:'save',n:'비상금 300만 모으기',due:'2027-06',cur:900000,tg:3000000,note:'매달 30만 + 연말정산'},
+  {ty:'cut',n:'쇼핑 월 25만 이하',cat:'shop',tg:250000,note:'지난 3달 40만 → 32만 → 27만'},
+  {ty:'cut',n:'외식·배달 월 20만 이하',cat:'eat',tg:200000},
+  {ty:'pay',n:'차량할부 다 갚기',due:'2028-12',cur:10000000,tg:25000000,left:'1,500만 남음 · 24회'}],
+ pend:null,month:'12월',view:'all'};
+const SAMPLES={
+ '농협카드_202612.pdf':{who:1,bank:'농협카드 명세서',src:'농협카드 명세서',read:9,dup:2,rows:[['12/02','쿠팡','shop',-32400],['12/03','OO소아과','med',-8500],['12/05','배달의민족','eat',-27000],['12/06','△△상회','',-15000],['12/07','GS25','snack',-4800],['12/08','교보문고','fun',-16500],['12/08','□□마트','',-23900]]},
+ '토스_거래내역.xlsx':{who:0,bank:'토스 통장',src:'토스',read:6,dup:1,rows:[['12/08','홈플러스','mart',-38600],['12/09','하이패스','etc',-12400],['12/09','농협카드 대금','xfer',-412000],['12/10','점심 국밥','gimhae',-9000],['12/10','◇◇치킨','',-21000]]},
+ '카카오뱅크.xlsx':{who:1,bank:'카카오뱅크',src:'KB · 카카오뱅크',read:4,dup:0,rows:[['12/06','학교 준비물','kid',-12000],['12/07','올리브영','shop',-26800],['12/09','미용실','',-30000],['12/09','아이 용돈','kid',-20000]]}};
+const cn=k=>k==='xfer'?'카드대금(이체)':(CATS.find(c=>c.k===k)||{n:'미분류'}).n;
+const spent=(k,v='all')=>-st.tx.filter(t=>t[3]===k&&(v==='all'||t[2]===+v)).reduce((a,t)=>a+t[4],0);
+const live=()=>CATS.filter(c=>c.g==='생활비'||c.g==='개인');
+const ICONS={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',up:'M12 16V4m0 0l-5 5m5-5l5 5M4 20h16',sp:'M5 20V10m7 10V4m7 16v-7',goal:'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zm0-5a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-3a1 1 0 1 0 0-2',set:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .3-1.5-1.5L17 5l-3-1-1 2h-2l-1-2-3 1 .5 2L6 8.5 4 8l-1 3 2 1v1l-2 1 1 3 2-.3 1.5 1.5L7 19l3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .3 1-3-2-1z'};
+const TABS=[['home','홈'],['up','올리기'],['sp','지출'],['goal','목표'],['set','설정']];
+const $=id=>document.getElementById(id);
+let tt;const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)};
+const barc=p=>p>=1?'var(--bad)':p>=.8?'#d08a1c':'var(--good)';
+const meter=(label,s,b)=>{const p=s/b;return`<div class="ln"><span>${esc(label)}</span><span class="n">${won(s)} / ${won(b)}</span></div><div class="bar"><i style="width:${Math.min(100,p*100).toFixed(0)}%;background:${barc(p)}"></i></div>`};
+
+function home(){
+ const lv=live(),bud=lv.reduce((a,c)=>a+c.b,0),sp=lv.reduce((a,c)=>a+spent(c.k),0),left=bud-sp,days=21;
+ const out=FIXED+sp+CATS.filter(c=>!lv.includes(c)).reduce((a,c)=>a+spent(c.k),0),sur=INCOME-out;
+ return`<h1>12월 가계 상황</h1><div class="hs">이번 달 10일째 · 남은 날 ${days}일</div>
+ <div class="card"><div class="ct">이번 달 수지 <span>고정비 예정 포함</span></div>
+ <div class="kpi"><div><small>경상수입</small><span class="n">${won(INCOME)}</span></div><div><small>지출</small><span class="n">${won(out)}</span></div><div><small>잉여</small><span class="n ${sur>=0?'pos':'neg'}">${sur>=0?'+':''}${won(sur)}</span></div></div>
+ <div class="ln"><span>고정비 ${Math.round(FIXED/INCOME*100)}% · 대출상환 30%</span><span class="chip ${sur/INCOME>=.1?'ok':'wait'}">저축률 ${Math.round(sur/INCOME*100)}%</span></div></div>
+ <div class="card"><div class="ct">생활비 남은 돈 <span>예산 ${won(bud)}</span></div>
+ <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="n big">${won(left)}</span><span style="font-size:13px;color:var(--mu)">하루 ${won(Math.max(0,Math.round(left/days/1000)*1000))}씩 쓸 수 있어요</span></div>
+ <div class="bar"><i style="width:${Math.min(100,sp/bud*100).toFixed(0)}%"></i></div>
+ ${meter('🛒 쇼핑',spent('shop'),250000)}${meter('🍽 외식·배달',spent('eat'),200000)}${meter('🧺 장보기',spent('mart'),100000)}</div>
+ <div class="card"><div class="ct">이번 주 올리기 <span>마감 일요일 21시</span></div><div class="up">
+ ${st.up.map(u=>`<b>${u.who?'아내':'남편'}</b><span>${esc(u.src)}</span><span class="chip ${u.st}">${u.st==='ok'?'✓ ':u.st==='wait'?'⏳ ':'! '}${esc(u.t)}</span>`).join('')}</div>
+ <div class="note">안 올린 사람에게만 월요일 아침 8시 캘린더 알림 · 카드는 명세서일 + 2일</div></div>
+ <div class="card"><div class="ct">🎯 목표 <span>${st.goals.length}개 · 목표 탭에서 추가</span></div>${st.goals.slice(0,3).map(gline).join('')}</div>`}
+function gline(g){
+ if(g.ty==='cut'){const s=spent(g.cat),p=s/g.tg;return`<div class="ln"><span>✂️ ${esc(g.n)}</span><span class="n">${won(s)}</span></div><div class="bar"><i style="width:${Math.min(100,p*100)}%;background:${barc(p)}"></i></div>`}
+ const p=g.cur/g.tg;return`<div class="ln"><span>${g.ty==='save'?'💰':'🏦'} ${esc(g.n)}</span><span class="n">${Math.round(p*100)}%</span></div><div class="bar"><i style="width:${p*100}%;background:${g.ty==='save'?'var(--good)':'var(--ac)'}"></i></div>`}
+
+function up(){
+ const p=st.pend;
+ return`<h1>내역 올리기</h1><div class="hs">${st.who?'아내':'남편'} 이름으로 올라가요 · 엑셀·PDF 그대로</div>
+ <div class="drop"><b>⬆️ 파일 선택</b>토스 · KB · 카카오뱅크 · 농협 · 우리카드 · 엑셀(xlsx·csv) · PDF 명세서
+ <div class="files">${Object.keys(SAMPLES).map(f=>`<button data-f="${esc(f)}">📄 ${esc(f)}</button>`).join('')}</div>
+ <div class="note" style="color:var(--hd)">시안에서는 위 예시 파일을 눌러 보세요</div></div>
+ ${p?`<div class="card" style="margin-top:12px"><div class="ct">${esc(p.f)} <span class="chip ok">${esc(p.bank)}</span></div>
+ <div style="font-size:13px;margin-bottom:8px">${p.read}건 읽음 · <b>새 거래 ${p.rows.length}건</b> · 겹친 ${p.dup}건 제외${p.rows.some(r=>r[2]==='xfer')?' · 카드대금 1건은 이체로 빼요':''}</div>
+ <div class="scroll"><table><tr><th>날짜</th><th>내용</th><th style="text-align:right">금액</th><th>분류</th></tr>
+ ${p.rows.map((r,i)=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td class="m">${Math.abs(r[3]).toLocaleString('ko-KR')}</td><td>${r[2]==='xfer'?'<span class="chip wait">이체</span>':`<select data-i="${i}" class="${r[2]?'':'q'}"><option value="">미분류 ▾</option>${CATS.map(c=>`<option value="${c.k}" ${c.k===r[2]?'selected':''}>${c.n}</option>`).join('')}</select>`}</td></tr>`).join('')}</table></div>
+ <div class="note">미분류를 한 번 고르면 다음부터 같은 곳은 자동으로 분류돼요</div>
+ <div class="rowx" style="margin-top:10px"><button class="btn" id="save">${p.rows.length}건 저장하기</button><button class="btn s" id="cancel">취소</button></div></div>`:''}
+ <div class="card" style="margin-top:12px"><div class="ct">현금·수기 입력 <span>은행에 안 남는 지출</span></div>
+ <form class="form" id="manual"><div class="rowx"><input id="m-amt" inputmode="numeric" placeholder="금액" style="flex:1;min-width:110px"><select id="m-cat" style="flex:1">${CATS.map(c=>`<option value="${c.k}">${c.n}</option>`).join('')}</select></div>
+ <input id="m-memo" placeholder="메모 (예: 시장 반찬)"><button class="btn" type="submit">저장</button></form></div>`}
+
+function sp(){
+ const rows=CATS.map(c=>({c,s:spent(c.k,st.view)})).sort((a,b)=>b.s-a.s),tot=rows.reduce((a,r)=>a+r.s,0);
+ const list=st.tx.filter(t=>st.view==='all'||t[2]===+st.view).slice().reverse();
+ return`<h1>지출</h1><div class="hs">12월 · 고정비 제외 변동 지출</div>
+ <div class="seg">${[['all','둘 다'],['0','남편'],['1','아내']].map(([v,l])=>`<button data-v="${v}" class="${st.view===v?'on':''}">${l}</button>`).join('')}</div>
+ <div class="card"><div class="ct">카테고리별 <span>합계 ${won(tot)}</span></div>${rows.map(r=>meter(r.c.n,r.s,r.c.b)).join('')}</div>
+ <div class="card"><div class="ct">최근 3달 생활비 <span>예산 130만</span></div>
+ ${[['10월',1650000],['11월',1420000],['12월(진행)',tot]].map(([m,v])=>`<div class="ln"><span>${m}</span><span class="n">${won(v)}</span></div><div class="bar"><i style="width:${Math.min(100,v/1800000*100)}%;background:${v>1300000?'var(--bad)':'var(--ac)'}"></i></div>`).join('')}</div>
+ <div class="card"><div class="ct">거래 내역 <span>${list.length}건</span></div><div class="scroll"><table><tr><th>날짜</th><th>내용</th><th>누가</th><th style="text-align:right">금액</th></tr>
+ ${list.map(t=>`<tr><td>${t[0]}</td><td>${esc(t[1])}<div class="note" style="margin:0">${cn(t[3])}</div></td><td>${t[2]?'아내':'남편'}</td><td class="m">${Math.abs(t[4]).toLocaleString('ko-KR')}</td></tr>`).join('')}</table></div></div>`}
+
+function goal(){
+ return`<h1>목표</h1><div class="hs">모으기 · 줄이기 · 갚기 · 언제든 추가</div>
+ <div class="card"><div class="ct">＋ 새 목표 만들기</div>
+ <form class="form" id="gform"><div class="seg" id="gty" style="margin:0">${[['save','💰 모으기'],['cut','✂️ 줄이기'],['pay','🏦 갚기']].map(([v,l],i)=>`<button type="button" data-t="${v}" class="${i?'':'on'}">${l}</button>`).join('')}</div>
+ <label>이름<input id="g-n" placeholder="예: 가족여행 200만"></label>
+ <div class="rowx"><label style="flex:1">금액<input id="g-amt" inputmode="numeric" placeholder="2000000"></label><label style="flex:1">언제까지<input id="g-due" type="month" value="2027-08"></label></div>
+ <label id="g-catw" hidden>카테고리<select id="g-cat">${CATS.map(c=>`<option value="${c.k}">${c.n}</option>`).join('')}</select></label>
+ <button class="btn" type="submit">목표 추가</button></form></div>
+ <div class="card">${st.goals.map(g=>{
+  if(g.ty==='cut'){const s=spent(g.cat),p=s/g.tg;return`<div class="goal" style="border-color:${barc(p)}"><h4>✂️ ${esc(g.n)} <span>매달</span></h4><div class="bar"><i style="width:${Math.min(100,p*100)}%;background:${barc(p)}"></i></div><div class="ln" style="margin-top:2px"><span>이번 달 ${won(s)}</span><span class="chip ${p>=1?'late':p>=.6?'wait':'ok'}">${p>=1?'넘었어요':'남은 '+won(g.tg-s)}</span></div>${g.note?`<div class="note">${esc(g.note)}</div>`:''}</div>`}
+  const p=g.cur/g.tg;return`<div class="goal" style="border-color:${g.ty==='save'?'var(--good)':'var(--ac)'}"><h4>${g.ty==='save'?'💰':'🏦'} ${esc(g.n)} <span>~${esc(g.due)}</span></h4><div class="bar"><i style="width:${p*100}%;background:${g.ty==='save'?'var(--good)':'var(--ac)'}"></i></div><div class="ln" style="margin-top:2px"><span>${g.left?esc(g.left):won(g.cur)+' / '+won(g.tg)}</span><span class="chip ok">${g.ty==='save'?'계획대로':'자동이체'}</span></div>${g.note?`<div class="note">${esc(g.note)}</div>`:''}</div>`}).join('')}</div>`}
+
+function set(){
+ return`<h1>설정</h1><div class="hs">카테고리 · 올리기 일정 · 알림</div>
+ <div class="card"><div class="ct">카테고리와 월 예산 <span>눌러서 고치기</span></div>
+ <div class="cols">${CATS.map(c=>`<span>${c.n}</span><span class="chip" style="background:var(--sunk);color:var(--mu)">${c.g}</span><span class="n" style="font-weight:400">${won(c.b)}</span>`).join('')}</div>
+ <button class="btn s" style="margin-top:12px" id="addcat">＋ 카테고리 추가</button></div>
+ <div class="card"><div class="ct">올리기 일정 <span>알림: 구글 캘린더</span></div>
+ <div class="cols"><span>통장 (토스·KB·카뱅)</span><span>매주 일요일</span><span class="n" style="font-weight:400">21:00</span>
+ <span>농협카드 명세서</span><span>매달 8일</span><span class="n" style="font-weight:400">+2일</span>
+ <span>우리카드 명세서</span><span>매달 ?일</span><span class="chip wait">입력 필요</span></div>
+ <div class="note">안 올리면 월요일 08:00 (카드는 명세서일 + 2일) 그 사람에게만 알림</div></div>
+ <div class="card"><div class="ct">분류 규칙 <span>기존 엑셀에서 가져옴</span></div>
+ <div style="font-size:13px">자동 분류 규칙 <b class="n">120</b>개 · 미분류를 고르면 저절로 늘어나요</div></div>
+ <div class="card"><div class="ct">사람과 코드 <span>둘 다 전부 보기</span></div>
+ <div class="cols"><span>남편</span><span>코드 ●●●●-●●●●</span><span class="chip ok">아이폰</span><span>아내</span><span>코드 ●●●●-●●●●</span><span class="chip ok">갤럭시</span></div></div>
+ <div class="ver">우리집 가계부 시안 ${VER} · 2026-12-10</div>`}
+
+const V={home,up,sp,goal,set};
+function render(){$('main').innerHTML=V[st.tab]();$('tabs').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${st.tab===k?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[k]}"/></svg>${l}</button>`).join('');$('w0').className=st.who?'':'on';$('w1').className=st.who?'on':''}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.tab){st.tab=t.dataset.tab;render();scrollTo(0,0);return}
+ if(t.id==='w0'||t.id==='w1'){st.who=t.id==='w1'?1:0;render();toast((st.who?'아내':'남편')+' 화면으로 바꿨어요');return}
+ if(t.dataset.f){const s=SAMPLES[t.dataset.f];st.pend={f:t.dataset.f,...s,rows:s.rows.map(r=>r.slice())};if(s.who!==st.who){st.who=s.who}render();return}
+ if(t.id==='cancel'){st.pend=null;render();return}
+ if(t.id==='save'){const p=st.pend;if(p.rows.some(r=>!r[2])){toast('미분류를 먼저 골라 주세요');return}
+  p.rows.forEach(r=>{if(r[2]!=='xfer')st.tx.push([r[0],r[1],p.who,r[2],r[3]])});
+  st.up.forEach(u=>{if(u.src===p.src){u.st='ok';u.t='12/10'}});st.pend=null;st.tab='home';render();scrollTo(0,0);toast('저장했어요 · 홈에 바로 반영');return}
+ if(t.dataset.v!==undefined){st.view=t.dataset.v;render();return}
+ if(t.dataset.t){document.querySelectorAll('#gty button').forEach(b=>b.classList.toggle('on',b===t));$('g-catw').hidden=t.dataset.t!=='cut';$('g-due').parentElement.hidden=t.dataset.t==='cut';return}
+ if(t.id==='addcat'){toast('시안에서는 추가 화면만 보여요');return}
+});
+document.addEventListener('change',e=>{const s=e.target;if(s.dataset.i!==undefined&&st.pend){st.pend.rows[+s.dataset.i][2]=s.value;s.className=s.value?'':'q';if(s.value)toast(`「${st.pend.rows[+s.dataset.i][1]}」 → ${cn(s.value)} 규칙 추가`)}});
+document.addEventListener('submit',e=>{e.preventDefault();
+ if(e.target.id==='manual'){const a=parseInt(($('m-amt').value||'').replace(/\D/g,''),10);if(!a){toast('금액을 넣어 주세요');return}
+  st.tx.push(['12/10',$('m-memo').value||'현금',st.who,$('m-cat').value,-a]);$('m-amt').value='';$('m-memo').value='';toast(won(a)+' 저장 · '+cn($('m-cat').value))}
+ if(e.target.id==='gform'){const ty=document.querySelector('#gty .on').dataset.t,n=$('g-n').value.trim(),a=parseInt(($('g-amt').value||'').replace(/\D/g,''),10);
+  if(!n||!a){toast('이름과 금액을 넣어 주세요');return}
+  st.goals.push(ty==='cut'?{ty,n,cat:$('g-cat').value,tg:a}:{ty,n,due:$('g-due').value,cur:0,tg:a});render();toast('목표를 추가했어요')}
+});
+render();
+}
+</script>
+
+</html>
