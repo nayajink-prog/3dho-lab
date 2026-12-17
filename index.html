@@ -1628,7 +1628,9 @@ function migrateExam() { /* 상태를 읽자마자(상수 정의 전) 불린다 
   const p = S.plan; if (p && (p.cut || (!p.fit && p.n === 56 && p.start === '2026-11-23'))) S.plan = null;
 /* 12/15 재시작: 12/7 시작 계획은 오늘 시작으로 다시 짠다 (풀이 기록은 그대로) */
 if (S.plan && S.plan.start === '2026-12-07') { S.plan = null; S.planDone = {}; }
-if (!S.plan && S.planDone && S.planRestart !== '2026-12-15') { S.planDone = {}; S.planRestart = '2026-12-15'; }
+/* 12/18 재시작: 12/15 시작 계획은 아직 시작 전이라 12/18 시작으로 다시 짠다 (차장님 12/17 결정, 밀린 분량 없음) */
+if (S.plan && S.plan.start === '2026-12-15') { S.plan = null; S.planDone = {}; }
+if (!S.plan && S.planDone && S.planRestart !== '2026-12-18') { S.planDone = {}; S.planRestart = '2026-12-18'; }
 }
 const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 function examLabel(d = S.examDate) { const o = EXAM_OPTS.find(x => x[1] === d); return o ? `${o[0]} ${md(d)}` : `${md(d)} 직접 입력`; }
@@ -2082,7 +2084,7 @@ function genPlan(N, start) {
   }
   return p1.concat(p2, finals).map((x, i) => ({ ...x, d: addDays(start, i) }));
 }
-const PLAN0 = '2026-12-15'; /* 기본 플랜 시작일: 2027 일정 공고 후 12/7부터 다시 시작(차장님 결정). 끝은 고른 시험일 */
+const PLAN0 = '2026-12-18'; /* 기본 플랜 시작일: 2027 일정 공고 후 12/7부터 다시 시작(차장님 결정). 끝은 고른 시험일 */
 let _pc = { k: '', v: null };
 function planCfg() { return S.plan || { n: Math.max(5, daysBetween(PLAN0, S.examDate) + 1), start: PLAN0, fit: 1 }; }
 function curPlan() { const p = planCfg(), k = p.n + '|' + p.start; if (_pc.k !== k) _pc = { k, v: genPlan(p.n, p.start) }; return _pc.v; }
